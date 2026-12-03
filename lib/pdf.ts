@@ -36,7 +36,7 @@ export async function buildPdf(d: Doc): Promise<Blob> {
   set('bold', 16); T(d.number, R, y + 11.5, { align: 'right' });
   set('normal', 9, MUT);
   let ry = y + 17.5; T('Data de emissão: ' + fmtDate(d.issue_date), R, ry, { align: 'right' });
-  if (d.type !== 'FR') { ry += 4.4; T(dueLabel(d.type) + ': ' + fmtDate(d.due_date), R, ry, { align: 'right' }); }
+  if ((d.type === 'FT' || d.type === 'PP')) { ry += 4.4; T(dueLabel(d.type) + ': ' + fmtDate(d.due_date), R, ry, { align: 'right' }); }
   if (cur === 'USD') { ry += 4.4; T('Câmbio: 1 US$ = ' + m(d.fx_rate) + ' Kz', R, ry, { align: 'right' }); }
   y = Math.max(ly, ry) + 5; doc.setDrawColor(LN[0], LN[1], LN[2]); doc.setLineWidth(0.3); doc.line(M, y, R, y); y += 7;
 
@@ -88,10 +88,12 @@ export async function buildPdf(d: Doc): Promise<Blob> {
     if (y + h > H - 24) { doc.addPage(); y = M; }
     set('bold', 7.5, MUT); T(k.toUpperCase(), M, y); y += 4.6; set('normal', 9); doc.text(ls, M, y); y += ls.length * 4.3 + 4;
   };
+  if (d.ref_number) block('Referente a', d.ref_number + (d.credit_reason ? ' - ' + d.credit_reason : ''));
+  if ((d.type === 'FT' || d.type === 'FR') && d.status !== 'anulada' && d.balance != null && d.balance > 0.004 && d.balance < t.total - 0.004) block('Saldo em dívida', money(d.balance, d.currency) + ' de ' + money(t.total, d.currency));
   if (d.status === 'paga' && d.paid_date) block('Pagamento', 'Recebido em ' + fmtDate(d.paid_date) + (d.pay_method ? ' - ' + d.pay_method : ''));
   if (d.exemption_reason && t.rates.some((r) => r.rate === 0)) block('Motivo de isenção', d.exemption_reason);
   if (d.notes) block('Observações', d.notes);
-  if ((co.iban || co.bank) && d.type !== 'FR') block('Dados para pagamento', [co.bank, co.iban ? 'IBAN ' + co.iban : ''].filter(Boolean).join('\n'));
+  if ((co.iban || co.bank) && (d.type === 'FT' || d.type === 'PP')) block('Dados para pagamento', [co.bank, co.iban ? 'IBAN ' + co.iban : ''].filter(Boolean).join('\n'));
 
   const n = doc.getNumberOfPages();
   for (let p = 1; p <= n; p++) {

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useData } from '@/lib/data';
-import { isRevenue, kz, norm, waLink, type Client } from '@/lib/core';
+import { isRevenue, kz, netAoa, norm, waLink, type Client } from '@/lib/core';
 import { supabase } from '@/lib/supabase';
 import { Empty, Icon, Modal, PageHead, toast, useConfirm } from '@/components/ui';
 import { ClientForm } from '@/components/ClientForm';
@@ -36,7 +36,7 @@ export default function Clientes() {
             <div className="crow" key={c.id}>
               <div style={{ minWidth: 0 }}><div className="nm">{c.name}{c.is_example && <span className="tag">Exemplo</span>}</div><div className="meta">{c.nif ? 'NIF ' + c.nif : 'Sem NIF'}</div></div>
               <div className="meta">{[c.phone, c.email].filter(Boolean).join(' · ') || 'Sem contactos'}</div>
-              <div className="amt">{kz(mine.reduce((s, i) => s + Number(i.total_aoa), 0))}<div className="meta" style={{ fontWeight: 400 }}>{mine.length} {mine.length === 1 ? 'factura' : 'facturas'}</div></div>
+              <div className="amt">{kz(mine.reduce((s, i) => s + netAoa(i), 0))}<div className="meta" style={{ fontWeight: 400 }}>{mine.length} {mine.length === 1 ? 'factura' : 'facturas'}</div></div>
               <div className="acts">
                 {c.phone && <a className="btn sm wa" target="_blank" rel="noopener noreferrer" href={waLink(c.phone, 'Olá ' + c.name.split(' ')[0] + '!')} aria-label={'WhatsApp para ' + c.name}><Icon n="wa" /></a>}
                 <button className="btn sm" onClick={() => setEdit(c)}>Editar</button>

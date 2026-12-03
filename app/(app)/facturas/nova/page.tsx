@@ -73,7 +73,7 @@ function Editor() {
           <section className="card pad">
             <h2 style={{ marginBottom: 14 }}>Documento</h2>
             <div className="fgrid">
-              <div className="field"><label htmlFor="e-type">Tipo</label><select id="e-type" className="inp" value={type} onChange={(e) => setType(e.target.value as InvType)}>{(Object.keys(TYPES) as InvType[]).map((k) => <option key={k} value={k}>{TYPES[k]}</option>)}</select></div>
+              <div className="field"><label htmlFor="e-type">Tipo</label><select id="e-type" className="inp" value={type} onChange={(e) => setType(e.target.value as InvType)}>{(['FT', 'FR', 'PP'] as InvType[]).map((k) => <option key={k} value={k}>{TYPES[k]}</option>)}</select></div>
               <div className="field"><label htmlFor="e-client">Cliente</label>
                 <div className="row-inline"><select id="e-client" className="inp" value={clientId} onChange={(e) => setClientId(e.target.value)}><option value="">Consumidor final</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}{c.nif ? ' · ' + c.nif : ''}</option>)}</select><button type="button" className="btn" onClick={() => setNewClient(true)} aria-label="Novo cliente"><Icon n="plus" /></button></div></div>
               <div className="field"><label htmlFor="e-issue">Data de emissão</label><input id="e-issue" className="inp" type="date" value={issue} onChange={(e) => { setIssue(e.target.value); if (e.target.value) setDue(addDays(e.target.value, company?.term_days ?? 30)); }} /></div>

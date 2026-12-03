@@ -5,8 +5,8 @@ import { useData } from '@/lib/data';
 import { dstatus, fmtDate, money, norm, SLABEL } from '@/lib/core';
 import { Empty, Icon, PageHead, Pill } from '@/components/ui';
 
-const FILTERS: [string, string][] = [['todas', 'Todas'], ['pendentes', 'Pendentes'], ['pagas', 'Pagas'], ['vencidas', 'Vencidas'], ['proformas', 'Proformas'], ['anuladas', 'Anuladas']];
-const match = (f: string, s: string) => f === 'todas' || (f === 'pendentes' && (s === 'pendente' || s === 'vencida')) || (f === 'pagas' && s === 'paga') || (f === 'vencidas' && s === 'vencida') || (f === 'proformas' && s === 'proforma') || (f === 'anuladas' && s === 'anulada');
+const FILTERS: [string, string][] = [['todas', 'Todas'], ['pendentes', 'Pendentes'], ['pagas', 'Pagas'], ['vencidas', 'Vencidas'], ['proformas', 'Proformas'], ['creditos', 'Notas de crédito'], ['anuladas', 'Anuladas']];
+const match = (f: string, s: string) => f === 'todas' || (f === 'pendentes' && (s === 'pendente' || s === 'vencida')) || (f === 'pagas' && (s === 'paga' || s === 'regularizada')) || (f === 'vencidas' && s === 'vencida') || (f === 'proformas' && s === 'proforma') || (f === 'creditos' && s === 'emitida') || (f === 'anuladas' && s === 'anulada');
 
 export default function Facturas() {
   const { invoices, loading } = useData();
@@ -18,7 +18,7 @@ export default function Facturas() {
     const n = (v: number) => (+v).toFixed(2).replace('.', ',');
     const esc = (v: any) => { v = String(v ?? ''); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     const rows = [['Número', 'Emissão', 'Vencimento', 'Cliente', 'NIF', 'Moeda', 'Líquido', 'IVA', 'Total', 'Total Kz', 'Estado', 'Pago em']].concat(
-      invoices.map((i) => [i.number, fmtDate(i.issue_date), i.type === 'FR' ? '' : fmtDate(i.due_date), i.client_snapshot?.name, i.client_snapshot?.nif, i.currency, n(i.net), n(i.vat), n(i.total), n(i.total_aoa), SLABEL[dstatus(i)], i.paid_date ? fmtDate(i.paid_date) : '']) as string[][]);
+      invoices.map((i) => [i.number, fmtDate(i.issue_date), i.type === 'FR' || i.type === 'NC' ? '' : fmtDate(i.due_date), i.client_snapshot?.name, i.client_snapshot?.nif, i.currency, n(i.net), n(i.vat), n(i.type === 'NC' ? -i.total : i.total), n(i.type === 'NC' ? -i.total_aoa : i.total_aoa), SLABEL[dstatus(i)], i.paid_date ? fmtDate(i.paid_date) : '']) as string[][]);
     const blob = new Blob(['﻿' + rows.map((r) => r.map(esc).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'facturas.csv'; document.body.appendChild(a); a.click(); a.remove();
   }
@@ -42,8 +42,8 @@ export default function Facturas() {
             {list.map((i) => (
               <Link href={'/facturas/' + i.id} className="irow" key={i.id}>
                 <span className="c-num mono">{i.number}</span><span className="c-cli">{i.client_snapshot?.name}</span>
-                <span className="c-iss">{fmtDate(i.issue_date)}</span><span className="c-due">{i.type === 'FR' ? '—' : fmtDate(i.due_date)}</span>
-                <span className="c-st"><Pill s={dstatus(i)} /></span><span className="c-tot">{money(i.total, i.currency)}</span>
+                <span className="c-iss">{fmtDate(i.issue_date)}</span><span className="c-due">{i.type === 'FR' || i.type === 'NC' ? '—' : fmtDate(i.due_date)}</span>
+                <span className="c-st"><Pill s={dstatus(i)} /></span><span className="c-tot">{i.type === 'NC' ? '−' : ''}{money(i.total, i.currency)}</span>
               </Link>
             ))}
           </>

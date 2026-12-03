@@ -37,7 +37,7 @@ export default async function PublicInvoice({ params }: { params: Promise<{ toke
     <div className="pub">
       <div className="pub-top">
         <div className="brand" style={{ color: 'var(--ink)' }}><Logo size={28} /><span style={{ fontSize: 17 }}>{co.name || 'Documento'}</span></div>
-        <PublicActions doc={doc} iban={doc.type !== 'FR' ? co.iban : ''} />
+        <PublicActions doc={doc} iban={doc.type === 'FT' || doc.type === 'PP' ? co.iban : ''} />
       </div>
       {waPhone(wa) && (
         <div className="sharebox card" style={{ maxWidth: 900 }}>

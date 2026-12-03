@@ -2,11 +2,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useData } from '@/lib/data';
-import { compact, daysBetween, firstName, fmtDate, greeting, isRevenue, kz, MONTHS, publicUrl, reminderMessage, today, waLink, type Invoice } from '@/lib/core';
+import { balanceAoa, compact, daysBetween, firstName, fmtDate, greeting, isOpen, isRevenue, kz, MONTHS, netAoa, publicUrl, reminderMessage, today, waLink, type Invoice } from '@/lib/core';
 import { supabase } from '@/lib/supabase';
-import { Icon, PageHead, toast, Modal } from '@/components/ui';
+import { Icon, PageHead, toast } from '@/components/ui';
 import { loadExamples } from '@/components/examples';
-import { PAY } from '@/lib/core';
+import { PayModal } from '@/components/PayModal';
 
 const niceMax = (m: number) => {
   if (m <= 0) return 4;
@@ -16,11 +16,9 @@ const niceMax = (m: number) => {
 };
 
 export default function Painel() {
-  const { company, clients, invoices, loading, user, reload } = useData();
+  const { company, clients, invoices, payments, loading, user, reload } = useData();
   const [seeding, setSeeding] = useState(false);
   const [payFor, setPayFor] = useState<Invoice | null>(null);
-  const [method, setMethod] = useState(PAY[0]);
-  const [pdate, setPdate] = useState(today());
 
   if (loading) return <div className="empty">A carregar os seus dados…</div>;
 
@@ -53,28 +51,25 @@ export default function Painel() {
 
   const td = today(), now = new Date(), yr = now.getFullYear();
   const rev = invoices.filter(isRevenue);
-  const sum = (a: Invoice[]) => a.reduce((s, i) => s + Number(i.total_aoa), 0);
-  const open = rev.filter((i) => i.status !== 'paga');
+  const sum = (a: Invoice[]) => a.reduce((t, i) => t + netAoa(i), 0);
+  const sumBal = (a: Invoice[]) => a.reduce((t, i) => t + balanceAoa(i), 0);
+  const open = rev.filter(isOpen);
   const over = open.filter((i) => i.due_date && i.due_date < td);
   const mkey = `${yr}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const monthRev = rev.filter((i) => i.issue_date.slice(0, 7) === mkey);
+  const fxOf = Object.fromEntries(invoices.map((i) => [i.id, Number(i.fx_rate || 1)]));
+  const received = payments.filter((p) => p.paid_date.slice(0, 7) === mkey).reduce((t, p) => t + p.amount * (fxOf[p.invoice_id] || 1), 0);
   const months = Array.from({ length: 6 }, (_, k) => {
     const d = new Date(now.getFullYear(), now.getMonth() - (5 - k), 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     const m = rev.filter((i) => i.issue_date.slice(0, 7) === key);
-    return { label: MONTHS[d.getMonth()], total: sum(m), paid: sum(m.filter((i) => i.status === 'paga')), cur: k === 5 };
+    const paid = m.reduce((t, i) => t + Math.min(netAoa(i), Math.max(0, i.paid) * Number(i.fx_rate || 1)), 0);
+    return { label: MONTHS[d.getMonth()], total: sum(m), paid, cur: k === 5 };
   });
   const top = niceMax(Math.max(1, ...months.map((m) => m.total)));
   const ticks = [0, 1, 2, 3, 4].map((i) => (top / 4) * i);
   const soon = open.filter((i) => i.due_date >= td && daysBetween(td, i.due_date) <= 7);
   const debts = [...over].sort((a, b) => a.due_date.localeCompare(b.due_date)).concat(soon.sort((a, b) => a.due_date.localeCompare(b.due_date))).slice(0, 6);
-
-  async function confirmPay() {
-    if (!payFor) return;
-    const { error } = await supabase.from('invoices').update({ status: 'paga', paid_date: pdate, pay_method: method }).eq('id', payFor.id);
-    if (error) { toast('Não foi possível registar o pagamento.', true); return; }
-    setPayFor(null); await reload(); toast('Pagamento registado.');
-  }
 
   return (
     <>
@@ -85,11 +80,11 @@ export default function Painel() {
       <div className="top3">
         <div className="hero">
           <span className="k">Por receber</span>
-          <span className="v">{kz(sum(open))}</span>
-          <span className="s">{open.length} {open.length === 1 ? 'factura' : 'facturas'} em aberto{over.length > 0 && <> · <b>{over.length} em atraso ({kz(sum(over))})</b></>}</span>
+          <span className="v">{kz(sumBal(open))}</span>
+          <span className="s">{open.length} {open.length === 1 ? 'factura' : 'facturas'} em aberto{over.length > 0 && <> · <b>{over.length} em atraso ({kz(sumBal(over))})</b></>}</span>
         </div>
         <div className="stat"><div className="k">Facturado em {MONTHS[now.getMonth()]}</div><div className="v">{kz(sum(monthRev))}</div><div className="s">{monthRev.length} {monthRev.length === 1 ? 'documento' : 'documentos'}</div></div>
-        <div className="stat"><div className="k">Recebido em {MONTHS[now.getMonth()]}</div><div className="v">{kz(sum(monthRev.filter((i) => i.status === 'paga')))}</div><div className="s">do facturado no mês</div></div>
+        <div className="stat"><div className="k">Recebido em {MONTHS[now.getMonth()]}</div><div className="v">{kz(received)}</div><div className="s">pagamentos recebidos no mês</div></div>
         <div className="stat"><div className="k">Clientes</div><div className="v">{clients.length}</div><div className="s">{rev.filter((i) => i.issue_date.slice(0, 4) === String(yr)).length} facturas em {yr}</div></div>
       </div>
 
@@ -103,10 +98,10 @@ export default function Painel() {
             return (
               <div className="debt" key={i.id}>
                 <div style={{ minWidth: 0 }}><div className="t">{i.client_snapshot?.name}</div><div className={'s' + (late ? ' late' : '')}><span className="mono">{i.number}</span> · {txt}</div></div>
-                <div className="a">{kz(i.total_aoa)}</div>
+                <div className="a">{kz(balanceAoa(i))}</div>
                 <div className="qa">
                   <a className="btn wa sm" target="_blank" rel="noopener noreferrer" href={waLink(phone, reminderMessage(i, company, publicUrl(i.public_token)))}><Icon n="wa" />Cobrar</a>
-                  <button className="btn sm" onClick={() => { setPayFor(i); setPdate(today()); }}>Marcar paga</button>
+                  <button className="btn sm" onClick={() => setPayFor(i)}>Registar pagamento</button>
                   <Link className="btn sm" href={'/facturas/' + i.id}>Abrir</Link>
                 </div>
               </div>
@@ -137,18 +132,12 @@ export default function Painel() {
         {invoices.slice(0, 6).map((i) => (
           <Link href={'/facturas/' + i.id} className="mrow" key={i.id}>
             <div style={{ minWidth: 0 }}><div className="t"><span className="mono">{i.number}</span> · {i.client_snapshot?.name}</div><div className="s">{fmtDate(i.issue_date)}</div></div>
-            <div className="a">{kz(i.total_aoa)}</div>
+            <div className="a">{i.type === 'NC' ? '−' : ''}{kz(i.total_aoa)}</div>
           </Link>
         ))}
       </section>
 
-      <Modal open={!!payFor} onClose={() => setPayFor(null)} title={payFor ? 'Marcar ' + payFor.number + ' como paga' : ''}>
-        <div className="fgrid">
-          <div className="field"><label htmlFor="pd">Data do pagamento</label><input id="pd" className="inp" type="date" value={pdate} onChange={(e) => setPdate(e.target.value)} /></div>
-          <div className="field"><label htmlFor="pm">Forma de pagamento</label><select id="pm" className="inp" value={method} onChange={(e) => setMethod(e.target.value)}>{PAY.map((p) => <option key={p}>{p}</option>)}</select></div>
-        </div>
-        <div className="dact"><button className="btn" onClick={() => setPayFor(null)}>Cancelar</button><button className="btn primary" onClick={confirmPay}>Confirmar pagamento</button></div>
-      </Modal>
+      <PayModal inv={payFor} onClose={() => setPayFor(null)} onDone={reload} />
     </>
   );
 }

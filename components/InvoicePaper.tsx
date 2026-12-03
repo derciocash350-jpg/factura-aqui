@@ -6,6 +6,7 @@ export function InvoicePaper({ d }: { d: Doc }) {
   const cur = d.currency;
   const s = dstatus({ status: d.status, type: d.type, due_date: d.due_date });
   const hasZero = t.rates.some((r) => r.rate === 0);
+  const partial = (d.type === 'FT' || d.type === 'FR') && d.status !== 'anulada' && d.balance != null && d.balance > 0.004 && d.balance < t.total - 0.004;
   const lines = (txt?: string) => (txt || '').split('\n').map((x, i, a) => <span key={i}>{x}{i < a.length - 1 && <br />}</span>);
   return (
     <article className="paper" aria-label={'Documento ' + d.number}>
@@ -21,7 +22,7 @@ export function InvoicePaper({ d }: { d: Doc }) {
           <div className="p-num">{d.number}</div>
           <div className="p-dates">
             Emissão: {fmtDate(d.issue_date)}
-            {d.type !== 'FR' && <><br />{dueLabel(d.type)}: {fmtDate(d.due_date)}</>}
+            {(d.type === 'FT' || d.type === 'PP') && <><br />{dueLabel(d.type)}: {fmtDate(d.due_date)}</>}
             {cur === 'USD' && <><br />Câmbio: 1 US$ = {fmt(d.fx_rate)} Kz</>}
           </div>
           {(s === 'paga' || s === 'anulada' || s === 'vencida') && <div><span className={'stamp ' + s}>{SLABEL[s]}</span></div>}
@@ -62,12 +63,14 @@ export function InvoicePaper({ d }: { d: Doc }) {
           {cur === 'USD' && <div className="r"><span>Equivalente</span><span>{money(d.total_aoa ?? t.total * d.fx_rate, 'AOA')}</span></div>}
         </div>
       </div>
-      {(d.paid_date || d.exemption_reason || d.notes || ((co.iban || co.bank) && d.type !== 'FR')) && (
+      {(d.paid_date || d.ref_number || d.exemption_reason || d.notes || (partial && d.balance != null) || ((co.iban || co.bank) && (d.type === 'FT' || d.type === 'PP'))) && (
         <div className="p-extra">
+          {d.ref_number && <div><span className="p-k">Referente a</span>{d.ref_number}{d.credit_reason ? ' · ' + d.credit_reason : ''}</div>}
+          {partial && <div><span className="p-k">Saldo em dívida</span><b>{money(d.balance as number, cur)}</b> de {money(t.total, cur)}</div>}
           {d.status === 'paga' && d.paid_date && <div><span className="p-k">Pagamento</span>Recebido em <b>{fmtDate(d.paid_date)}</b>{d.pay_method ? ' · ' + d.pay_method : ''}</div>}
           {hasZero && d.exemption_reason && <div><span className="p-k">Motivo de isenção</span>{d.exemption_reason}</div>}
           {d.notes && <div><span className="p-k">Observações</span>{lines(d.notes)}</div>}
-          {(co.iban || co.bank) && d.type !== 'FR' && <div><span className="p-k">Dados para pagamento</span>{co.bank}{co.bank && <br />}{co.iban && <>IBAN <span className="mono">{co.iban}</span></>}</div>}
+          {(co.iban || co.bank) && (d.type === 'FT' || d.type === 'PP') && <div><span className="p-k">Dados para pagamento</span>{co.bank}{co.bank && <br />}{co.iban && <>IBAN <span className="mono">{co.iban}</span></>}</div>}
         </div>
       )}
       {co.footer && <div className="p-legal">{co.footer}</div>}

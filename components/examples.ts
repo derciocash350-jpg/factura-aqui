@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { addDays, isoOf, today } from '@/lib/core';
+import { addDays, isoOf, today, totalsOf } from '@/lib/core';
 
 /** Cria clientes, produtos e facturas de exemplo (marcados is_example, sem telefone real). */
 export async function loadExamples() {
@@ -37,9 +37,16 @@ export async function loadExamples() {
       lines: x[5].map((l) => ({ description: prods[l[0]].name, qty: l[1], price: prods[l[0]].price, discount: l[2], vat: 14 })),
     } });
     if (r.error) throw r.error;
+    const lns = x[5].map((l) => ({ qty: l[1], price: prods[l[0]].price, discount: l[2], vat: 14 }));
+    const tot = totalsOf(lns).total;
     if (x[4] && x[3] === 'FT') {
       let pd = addDays(iso, 9); if (pd > td) pd = td;
-      await supabase.from('invoices').update({ status: 'paga', paid_date: pd, pay_method: 'Transferência bancária' }).eq('id', r.data as string);
+      const pr = await supabase.rpc('register_payment', { p_invoice: r.data as string, p_amount: tot, p_date: pd, p_method: 'Transferência bancária' });
+      if (pr.error) throw pr.error;
+    } else if (x[0] === 1 && x[1] === 9) {
+      let pd = addDays(iso, 5); if (pd > td) pd = td;
+      const pr = await supabase.rpc('register_payment', { p_invoice: r.data as string, p_amount: Math.round(tot * 0.4 * 100) / 100, p_date: pd, p_method: 'Multicaixa Express' });
+      if (pr.error) throw pr.error;
     }
   }
 }

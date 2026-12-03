@@ -353,3 +353,4 @@ dialog::backdrop{background:var(--scrim)}
 #toast.bad{background:var(--bad);color:#fff}
 @media (max-width:860px){#toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.s-regularizada,.s-emitida{background:var(--surface-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
