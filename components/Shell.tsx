@@ -12,6 +12,7 @@ const ITEMS = [
   { href: '/facturas', n: 'facturas', t: 'Facturas' },
   { href: '/clientes', n: 'clientes', t: 'Clientes' },
   { href: '/produtos', n: 'produtos', t: 'Produtos' },
+  { href: '/relatorios', n: 'down', t: 'Relatório' },
 ];
 const active = (p: string, h: string) => (h === '/' ? p === '/' : p === h || p.startsWith(h + '/'));
 
