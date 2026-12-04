@@ -43,6 +43,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="top-act">
             <Link href="/venda" className="btn amber sm top-venda"><Icon n="venda" />Venda rápida</Link>
+            <Link href="/scanear" className={'icon-link' + (path.startsWith('/scanear') ? ' on' : '')} aria-label="Ler QR de uma factura"><Icon n="scan" /></Link>
             <Link href="/definicoes" className={'icon-link' + (path.startsWith('/definicoes') ? ' on' : '')} aria-label="Definições"><Icon n="definicoes" /></Link>
             <button className="icon-link" onClick={out} aria-label="Sair"><Icon n="out" /></button>
           </div>

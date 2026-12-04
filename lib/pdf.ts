@@ -1,5 +1,6 @@
 import { dueLabel, fmt, fmtDate, lineCalc, qtyFmt, totalsOf, TYPES, money } from './core';
 import type { Doc } from './doc';
+import { qrDataUrl } from './qr';
 
 const INK: [number, number, number] = [18, 22, 28];
 const MUT: [number, number, number] = [91, 100, 112];
@@ -94,6 +95,16 @@ export async function buildPdf(d: Doc): Promise<Blob> {
   if (d.exemption_reason && t.rates.some((r) => r.rate === 0)) block('Motivo de isenção', d.exemption_reason);
   if (d.notes) block('Observações', d.notes);
   if ((co.iban || co.bank) && (d.type === 'FT' || d.type === 'PP')) block('Dados para pagamento', [co.bank, co.iban ? 'IBAN ' + co.iban : ''].filter(Boolean).join('\n'));
+
+  const link = d.url || (typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '');
+  if (link) {
+    try {
+      const png = await qrDataUrl(link, 360);
+      if (y > H - 17 - 36) { doc.addPage(); y = M; }
+      doc.addImage(png, 'PNG', R - 24, H - 17 - 32, 24, 24);
+      set('normal', 6.5, MUT); T('Verificar documento', R - 12, H - 17 - 5.5, { align: 'center' });
+    } catch {}
+  }
 
   const n = doc.getNumberOfPages();
   for (let p = 1; p <= n; p++) {

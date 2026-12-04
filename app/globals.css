@@ -354,3 +354,28 @@ dialog::backdrop{background:var(--scrim)}
 @media (max-width:860px){#toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .s-regularizada,.s-emitida{background:var(--surface-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* ---------- QR e leitor ---------- */
+.p-qr{display:flex;gap:16px;align-items:center;border-top:1px solid var(--paper-line);padding-top:16px;font-size:12px;color:var(--paper-muted)}
+.p-qr img{flex:none;border:1px solid var(--paper-line);border-radius:6px}
+.p-qr strong{display:block;color:var(--paper-ink);font-size:13px;margin-bottom:2px}
+.scan-wrap{display:grid;gap:16px;max-width:560px}
+.scan-view{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#0B0E12}
+.scan-view video{width:100%;height:100%;object-fit:cover;display:block}
+.scan-view .frame{position:absolute;inset:18%;border:3px solid var(--amber);border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.42);pointer-events:none}
+.scan-view .hintbar{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;text-align:center}
+.vres{display:grid;gap:14px}
+.vok,.vbad{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:12px;font-weight:600}
+.vok{background:var(--ok-soft);color:var(--ok)}
+.vbad{background:var(--bad-soft);color:var(--bad)}
+.vok .ic,.vbad .ic{width:26px;height:26px;stroke-width:2.4}
+.vok small,.vbad small{display:block;font-weight:500;opacity:.9}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.pl{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.pl:first-of-type{border-top:0}
+.pl input{width:20px;height:20px;accent-color:var(--amber)}
+.pl .n{font-weight:600;overflow-wrap:anywhere}
+.pl .m{font-size:12px;color:var(--muted)}
+.pl .a{font-weight:700;text-align:right}

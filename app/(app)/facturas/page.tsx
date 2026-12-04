@@ -26,6 +26,7 @@ export default function Facturas() {
   return (
     <>
       <PageHead title="Facturas" sub={loading ? '' : invoices.length + (invoices.length === 1 ? ' documento' : ' documentos')}>
+        <Link href="/scanear" className="btn"><Icon n="scan" />Ler QR</Link>
         {invoices.length > 0 && <button className="btn" onClick={exportCsv}><Icon n="down" />Exportar CSV</button>}
         <Link href="/facturas/nova" className="btn primary"><Icon n="plus" />Nova factura</Link>
       </PageHead>

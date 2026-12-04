@@ -1,5 +1,6 @@
 import { dstatus, dueLabel, fmt, fmtDate, lineCalc, money, qtyFmt, SLABEL, totalsOf, TYPES } from '@/lib/core';
 import type { Doc } from '@/lib/doc';
+import { QrCode } from './QrCode';
 
 export function InvoicePaper({ d }: { d: Doc }) {
   const t = totalsOf(d.lines), co = d.company || {}, cl = d.client || {};
@@ -73,6 +74,7 @@ export function InvoicePaper({ d }: { d: Doc }) {
           {(co.iban || co.bank) && (d.type === 'FT' || d.type === 'PP') && <div><span className="p-k">Dados para pagamento</span>{co.bank}{co.bank && <br />}{co.iban && <>IBAN <span className="mono">{co.iban}</span></>}</div>}
         </div>
       )}
+      <div className="p-qr"><QrCode value={d.url} size={88} /><div><strong>Verifique este documento</strong><span>Leia o código QR com a app Factura Aqui ou com a câmara do telemóvel para confirmar que ele existe e está correcto.</span></div></div>
       {co.footer && <div className="p-legal">{co.footer}</div>}
     </article>
   );

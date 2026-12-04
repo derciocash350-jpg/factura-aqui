@@ -1,11 +1,11 @@
-import type { CompanyLite, Cur, Invoice, InvType, Line, Snapshot } from './core';
+import { publicUrl, type CompanyLite, type Cur, type Invoice, type InvType, type Line, type Snapshot } from './core';
 
 /** Formato único usado pela folha de factura, pelo PDF e pela página pública. */
 export type Doc = {
   number: string; type: InvType; status: string; issue_date: string; due_date: string; currency: Cur; fx_rate: number;
   total_aoa?: number; notes: string; exemption_reason: string; paid_date: string | null; pay_method?: string | null; annulled_at?: string | null;
   client: Partial<Snapshot>; lines: Line[]; company: Partial<CompanyLite>;
-  ref_number?: string | null; credit_reason?: string; balance?: number | null;
+  url?: string; ref_number?: string | null; credit_reason?: string; balance?: number | null;
 };
 
 export function docFromInvoice(i: Invoice, company: Partial<CompanyLite> | null, all: Invoice[] = []): Doc {
@@ -13,7 +13,7 @@ export function docFromInvoice(i: Invoice, company: Partial<CompanyLite> | null,
     number: i.number, type: i.type, status: i.status, issue_date: i.issue_date, due_date: i.due_date, currency: i.currency, fx_rate: i.fx_rate,
     total_aoa: i.total_aoa, notes: i.notes, exemption_reason: i.exemption_reason, paid_date: i.paid_date, pay_method: i.pay_method,
     annulled_at: i.annulled_at, client: i.client_snapshot || {}, lines: i.invoice_lines, company: company || {},
-    ref_number: i.ref_invoice_id ? all.find((x) => x.id === i.ref_invoice_id)?.number : null, credit_reason: i.credit_reason, balance: i.type === 'FT' || i.type === 'FR' ? i.balance : null,
+    url: publicUrl(i.public_token), ref_number: i.ref_invoice_id ? all.find((x) => x.id === i.ref_invoice_id)?.number : null, credit_reason: i.credit_reason, balance: i.type === 'FT' || i.type === 'FR' ? i.balance : null,
   };
 }
 
